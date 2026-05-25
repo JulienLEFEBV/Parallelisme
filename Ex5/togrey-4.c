@@ -4,6 +4,7 @@
 #include <string.h>
 #include <assert.h>
 #include <omp.h>
+#define AFFICHAGE_BRUTE
 
 typedef struct color_pixel_struct {
     unsigned char r,g,b;
@@ -171,10 +172,14 @@ void increaseContrast(grey_image_type *img, int *H, int *C){
 int main(int argc, char ** argv){
   color_image_type * col_img;
   grey_image_type * grey_img;
+  int nb_threads=8;
 
-  if (argc != 3){
-    printf("Usage: togrey <input image> <output image>\n");
+  if (argc > 4 || argc<3){
+    printf("Usage: togrey <input image> <output image> [optional nb_threads]\n");
     exit(-1);
+  }
+  if(argc==4){
+    nb_threads=atoi(argv[3]);
   }
   char *input_file = argv[1];
   char *output_file = argv[2];
@@ -185,9 +190,10 @@ int main(int argc, char ** argv){
   int H[256] = {0};
   int C[256] = {0};
 
+
   double debut = omp_get_wtime();
 
-  #pragma omp parallel shared(H,C) num_threads(8)
+  #pragma omp parallel shared(H,C) num_threads(nb_threads)
   {
     colorToGrey(col_img, grey_img);
 
@@ -196,7 +202,12 @@ int main(int argc, char ** argv){
 
   double fin = omp_get_wtime();
 
-  printf("Temps : %f s\n",fin-debut);
+   #ifndef AFFICHAGE_BRUTE
+  printf("Temps : %f s \n",fin-debut);
+  #endif
+  #ifdef AFFICHAGE_BRUTE
+  printf("%f\n",fin-debut);
+  #endif
 
   saveGreyImage(output_file, grey_img);
 }
