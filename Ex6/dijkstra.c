@@ -4,6 +4,8 @@
 
 #define INFINITE (1 << 30) // a very large positive integer
 
+#define AFFICHAGE_BRUTE
+
 struct direct_edge_struct;
 struct direct_edge_struct
 {
@@ -24,6 +26,8 @@ struct direct_edge_struct **nodes;
 int *d;
 char *P;
 
+int nb_threads = 8;
+
 int main(int argc, char **argv);
 void read_graph(char *filename);
 void dijkstra();
@@ -31,20 +35,27 @@ void dijkstra();
 /******************************************************************************/
 int main(int argc, char **argv)
 {
-
-  if (argc < 2)
+  
+  if (argc < 2 || argc > 3)
   {
-    fprintf(stderr, "Usage: dijkstra <graph file name>\n");
+    fprintf(stderr, "Usage: dijkstra <graph file name> <nb threads>\n");
     exit(-1);
   }
-  else
+  else{
     read_graph(argv[1]);
+    if(argc==3) nb_threads = atoi(argv[2]);
+  }
 
   double debut = omp_get_wtime();
   dijkstra();
   double fin = omp_get_wtime();
 
-  printf("%lf\n",fin-debut);
+  #ifndef AFFICHAGE_BRUTE
+  printf("Temps : %f s \n",fin-debut);
+  #endif
+  #ifdef AFFICHAGE_BRUTE
+  printf("%f\n",fin-debut);
+  #endif
 
   free(nodes);
   free(edges);
@@ -81,7 +92,7 @@ void dijkstra()
   int shortest_dist;
   int nearest_node;
 
-#pragma omp parallel num_threads(1)
+#pragma omp parallel num_threads(nb_threads)
   {
     P[0] = 1;
     #pragma omp for
