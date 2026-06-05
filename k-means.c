@@ -17,7 +17,7 @@ int taille = 0;
 Point * lireFichier(char * filename){
     FILE * f = fopen(filename,"r");
     if(!f){
-        fprintf(stderr, "Erreur dans l'ouverture du fichier %s", filename);
+        fprintf(stderr, "Erreur dans l'ouverture du fichier %s\n", filename);
         exit(-1);
     }
     fscanf(f,"%d",&taille);
@@ -35,9 +35,9 @@ int dist_euclidienne_carree(Point p1, Point p2){
 }
 
 void ajouter_points(Point * p1, Point p2){
-    p1->x=p1->x+p2.x;
-    p1->y=p1->y+p2.y;
-    p1->z=p1->z+p2.z;
+    p1->x+=p2.x;
+    p1->y+=p2.y;
+    p1->z+=p2.z;
 }
 
 Point nouveau_point(){
@@ -49,7 +49,7 @@ Point nouveau_point(){
     return p;
 }
 
-void div_point_scal(Point * p,int scal){
+void div_point_scal(Point * p,float scal){
     p->x=p->x/scal;
     p->y=p->y/scal;
     p->z=p->z/scal;
@@ -78,6 +78,7 @@ int main(int argc, char * argv[]){
     while(!converge){
         for(int i=0;i<taille;i++){
             int dist_min=dist_euclidienne_carree(clusters[0].centre_cluster,points[i]);
+            points[i].cluster=0;
             for(int j=1;j<k;j++){
                 int dist=dist_euclidienne_carree(clusters[j].centre_cluster,points[i]);
                 if(dist<dist_min){
@@ -86,17 +87,22 @@ int main(int argc, char * argv[]){
                 }
             }
             clusters[points[i].cluster].nb_point++;
-            ajouter_points(&clusters[points[i].cluster].nouveau_centre,points[i]);
+            ajouter_points(&(clusters[points[i].cluster].nouveau_centre),points[i]);
+
         }
         converge = 1;
         for(int i=0;i<k;i++){
-            div_point_scal(&clusters[i].nouveau_centre,clusters[i].nb_point);
+            div_point_scal(&clusters[i].nouveau_centre,(float)clusters[i].nb_point);
             if(!sont_egaux_points(clusters[i].nouveau_centre,clusters[i].centre_cluster)){
                 converge = 0;
-                clusters[i].centre_cluster=clusters[i].nouveau_centre;
             }
+            clusters[i].centre_cluster=clusters[i].nouveau_centre;
             clusters[i].nouveau_centre=nouveau_point();
+            clusters[i].nb_point=0;
         }
+    }
+    for(int i=0;i<k;i++){
+        printf("%d : %f %f %f \n",i,clusters[i].centre_cluster.x,clusters[i].centre_cluster.y,clusters[i].centre_cluster.z);
     }
     free(clusters);
     free(points);
